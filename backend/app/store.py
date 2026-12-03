@@ -32,16 +32,23 @@ class Store:
 
     @contextmanager
     def edit(self, module):
+        """写事务：事务内触及的所有模块在提交时一并回写。
+
+        领域服务在动作里常要联动其他模块（核销写标注、批次写模型），
+        事务内通过 rows() 读到的模块都会被跟踪，提交时统一落库，
+        避免跨模块修改被静默丢弃。BEGIN IMMEDIATE 保证并发动作串行。
+        """
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            touched = {module: self.read(db, module)}
+            token = self.active.set((db, touched))
             try:
                 yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                for name, records in touched.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records, ensure_ascii=False), name),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -58,8 +65,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, touched = active
+            if module not in touched:
+                touched[module] = self.read(db, module)
+            return touched[module]
         with closing(self.connect()) as db:
             return self.read(db, module)
 

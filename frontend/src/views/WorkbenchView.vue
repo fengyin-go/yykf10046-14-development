@@ -51,6 +51,14 @@
           <td>{{ row.status }}</td>
           <td class="row-actions">
             <button
+              class="link"
+              type="button"
+              :data-testid="`detail-${row.id}`"
+              @click="openDetail(row)"
+            >
+              查看详情
+            </button>
+            <button
               v-for="action in meta.actions"
               :key="action"
               class="link"
@@ -86,6 +94,23 @@
       </form>
     </div>
 
+    <div v-if="detailRow" class="modal-backdrop" data-testid="detail-modal">
+      <div class="modal">
+        <h3>{{ meta.entity }}详情 #{{ detailRow.id }}</h3>
+        <dl class="detail-list">
+          <template v-for="field in detailFields" :key="field">
+            <dt>{{ field }}</dt>
+            <dd :data-testid="`detail-field-${field}`">{{ detailRow[field] ?? '—' }}</dd>
+          </template>
+          <dt>当前状态</dt>
+          <dd data-testid="detail-field-status">{{ detailRow.status }}</dd>
+        </dl>
+        <div class="page-actions">
+          <button class="btn" data-testid="close-detail" type="button" @click="detailRow = null">关闭</button>
+        </div>
+      </div>
+    </div>
+
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
       <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
@@ -115,6 +140,16 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const detailRow = ref<EntryRow | null>(null)
+const detailFields = computed(() =>
+  detailRow.value
+    ? Object.keys(detailRow.value).filter((key) => !['id', 'status', 'pending', 'abnormal'].includes(key))
+    : [],
+)
+
+function openDetail(row: EntryRow) {
+  detailRow.value = row
+}
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },

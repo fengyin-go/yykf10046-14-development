@@ -19,6 +19,7 @@ from app.services.export import ExportService
 from app.services.audit import AuditService
 from app.services.threshold import ThresholdService
 from app.services.retrain import RetrainService
+from app.services.reconcile import ReconcileService
 from app.services.comparison import ComparisonService
 from app.services.tag import TagService
 from app.services.overdue import OverdueService
@@ -41,6 +42,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "audit": AuditService(),
     "threshold": ThresholdService(),
     "retrain": RetrainService(),
+    "reconcile": ReconcileService(),
     "comparison": ComparisonService(),
     "tag": TagService(),
     "overdue": OverdueService(),
